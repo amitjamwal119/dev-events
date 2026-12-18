@@ -4,6 +4,7 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import LightRays from "@/components/LightRays";
 import NavBar from "@/components/NavBar";
+import { PHProvider } from "./providers";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       )}
     >
       <body className="min-h-full flex flex-col">
+          <PHProvider>
         <NavBar/>
         <div className="absolute inset-0 top-0 z-[-1] min-h-screen">
         <LightRays
@@ -66,6 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         </div>
         <main className="relative z-10">{children}</main>
+        </PHProvider>
       </body>
     </html>
   );
