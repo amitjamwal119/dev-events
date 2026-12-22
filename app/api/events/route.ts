@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
       if (typeof rawAgenda === "string") {
         event.agenda = JSON.parse(rawAgenda);
       }
-    } catch (error) {
+    } catch {
       return NextResponse.json({ message: 'Invalid form data format' }, { status: 400 });
     }
 
@@ -33,8 +33,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'Image file required' }, { status: 400 });
     }
 
-    let tags = JSON.parse(formData.get('tags') as string);
-    let agenda = JSON.parse(formData.get('agenda') as string);
+    const tags = JSON.parse(formData.get('tags') as string);
+    const agenda = JSON.parse(formData.get('agenda') as string);
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);

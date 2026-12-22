@@ -10,10 +10,6 @@ import { Suspense } from "react";
 //   { image: "/images/event2.png", title: "Event 2", slug: "event 2", location: "location 2", date: "Date-2", time: "Time 2" },
 // ];
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_BASE_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
-
 async function EventsList() {
   await connectToDatabase();
   const events = (await Event.find().sort({ createdAt: -1 }).lean()) as IEvent[];
