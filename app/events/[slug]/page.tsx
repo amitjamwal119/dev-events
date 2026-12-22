@@ -7,8 +7,12 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
-
+const BASE_URL =
+  process.env.NEXT_PUBLIC_BASE_URL ||
+  (process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : "http://localhost:3000");
+    
 const EventDetailItem = ({
   icon,
   alt,
@@ -50,8 +54,8 @@ async function EventDetailsContent({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  'use cache';
-  cacheLife('hours');
+  "use cache";
+  cacheLife("hours");
   const { slug } = await params;
   const request = await fetch(`${BASE_URL}/api/events/${slug}`);
   const { event } = await request.json();
@@ -123,14 +127,14 @@ async function EventDetailsContent({
           <div className="signup-card">
             <h2>Book Your Spot</h2>
             {bookings > 0 ? (
-                <p className="text-sm">
-                    Join {event.bokings} people who have already booked their spot!
-                </p>
-            ): (
-               <p className="text-sm">Be the first to book your spot</p> 
+              <p className="text-sm">
+                Join {event.bokings} people who have already booked their spot!
+              </p>
+            ) : (
+              <p className="text-sm">Be the first to book your spot</p>
             )}
 
-            <BookEvent eventId={event._id} slug={event.slug}/>
+            <BookEvent eventId={event._id} slug={event.slug} />
           </div>
         </aside>
       </div>
@@ -138,9 +142,10 @@ async function EventDetailsContent({
       <div className="flex w-full flex-col gap-4 pt-20">
         <h2>Similar Events</h2>
         <div className="events">
-          {similarEvents.length > 0 && similarEvents.map((similarEvent: IEvent) => (
-            <EventCard key={similarEvent.slug} {...similarEvent} />
-          ))}
+          {similarEvents.length > 0 &&
+            similarEvents.map((similarEvent: IEvent) => (
+              <EventCard key={similarEvent.slug} {...similarEvent} />
+            ))}
         </div>
       </div>
     </>
