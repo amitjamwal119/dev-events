@@ -32,7 +32,7 @@ async function EventsList() {
   );
 }
 
-const Home = () => {
+const Home = async () => {
   
   'use cache';
   cacheLife('hours')
