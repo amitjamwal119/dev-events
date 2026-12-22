@@ -1,6 +1,7 @@
 import EventCard from "@/components/EventCard";
 import ExploreBtn from "@/components/ExploreBtn";
-import { IEvent } from "@/database";
+import { Event, IEvent } from "@/database";
+import connectToDatabase from "@/lib/mongodb";
 import { cacheLife } from "next/cache";
 import { Suspense } from "react";
 
@@ -14,8 +15,8 @@ const BASE_URL =
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
 
 async function EventsList() {
-  const response = await fetch(`${BASE_URL}/api/events`);
-  const { events } = await response.json();
+  await connectToDatabase();
+  const events = (await Event.find().sort({ createdAt: -1 }).lean()) as IEvent[];
   return (
     // render your EventCard list here
     <div className="mt-20 space-y-7">
