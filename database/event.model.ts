@@ -1,5 +1,6 @@
-import { Schema, model, models, type Document, type Model } from "mongoose";
+import { Schema, model, models, Document } from 'mongoose';
 
+// TypeScript interface for Event document
 export interface IEvent extends Document {
   title: string;
   slug: string;
@@ -19,94 +20,168 @@ export interface IEvent extends Document {
   updatedAt: Date;
 }
 
-const nonEmptyString = {
-  validator: (value: string) => value.trim().length > 0,
-  message: "Field cannot be empty.",
-};
-
-const nonEmptyStringArray = {
-  validator: (value: string[]) =>
-    Array.isArray(value) && value.length > 0 && value.every((item) => item.trim().length > 0),
-  message: "Array must contain at least one non-empty string.",
-};
-
 const EventSchema = new Schema<IEvent>(
   {
-    title: { type: String, required: true, trim: true, maxlength: 100, validate: nonEmptyString },
-    slug: { type: String, unique: true, lowercase: true, trim: true, maxlength: 120 },
-    description: { type: String, required: true, trim: true, maxlength: 1000, validate: nonEmptyString },
-    overview: { type: String, required: true, trim: true, maxlength: 500, validate: nonEmptyString },
-    image: { type: String, required: true, trim: true, maxlength: 500, validate: nonEmptyString },
-    venue: { type: String, required: true, trim: true, maxlength: 150, validate: nonEmptyString },
-    location: { type: String, required: true, trim: true, maxlength: 150, validate: nonEmptyString },
-    date: { type: String, required: true, trim: true, maxlength: 50, validate: nonEmptyString },
-    time: { type: String, required: true, trim: true, maxlength: 20, validate: nonEmptyString },
-    mode: { type: String, required: true, trim: true, maxlength: 50, validate: nonEmptyString },
-    audience: { type: String, required: true, trim: true, maxlength: 150, validate: nonEmptyString },
-    agenda: { type: [String], required: true, validate: nonEmptyStringArray },
-    organizer: { type: String, required: true, trim: true, maxlength: 150, validate: nonEmptyString },
-    tags: { type: [String], required: true, validate: nonEmptyStringArray },
+    title: {
+      type: String,
+      required: [true, 'Title is required'],
+      trim: true,
+      maxlength: [100, 'Title cannot exceed 100 characters'],
+    },
+    slug: {
+      type: String,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    description: {
+      type: String,
+      required: [true, 'Description is required'],
+      trim: true,
+      maxlength: [1000, 'Description cannot exceed 1000 characters'],
+    },
+    overview: {
+      type: String,
+      required: [true, 'Overview is required'],
+      trim: true,
+      maxlength: [500, 'Overview cannot exceed 500 characters'],
+    },
+    image: {
+      type: String,
+      required: [true, 'Image URL is required'],
+      trim: true,
+    },
+    venue: {
+      type: String,
+      required: [true, 'Venue is required'],
+      trim: true,
+    },
+    location: {
+      type: String,
+      required: [true, 'Location is required'],
+      trim: true,
+    },
+    date: {
+      type: String,
+      required: [true, 'Date is required'],
+    },
+    time: {
+      type: String,
+      required: [true, 'Time is required'],
+    },
+    mode: {
+      type: String,
+      required: [true, 'Mode is required'],
+      enum: {
+        values: ['online', 'offline', 'hybrid'],
+        message: 'Mode must be either online, offline, or hybrid',
+      },
+    },
+    audience: {
+      type: String,
+      required: [true, 'Audience is required'],
+      trim: true,
+    },
+    agenda: {
+      type: [String],
+      required: [true, 'Agenda is required'],
+      validate: {
+        validator: (v: string[]) => v.length > 0,
+        message: 'At least one agenda item is required',
+      },
+    },
+    organizer: {
+      type: String,
+      required: [true, 'Organizer is required'],
+      trim: true,
+    },
+    tags: {
+      type: [String],
+      required: [true, 'Tags are required'],
+      validate: {
+        validator: (v: string[]) => v.length > 0,
+        message: 'At least one tag is required',
+      },
+    },
   },
   {
-    timestamps: true,
+    timestamps: true, // Auto-generate createdAt and updatedAt
   }
 );
 
-EventSchema.index({ slug: 1 }, { unique: true });
+// Pre-save hook for slug generation and data normalization
+EventSchema.pre('save', function () {
+  const event = this as IEvent;
 
+  // Generate slug only if title changed or document is new
+  if (event.isModified('title') || event.isNew) {
+    event.slug = generateSlug(event.title);
+  }
+
+  // Normalize date to ISO format if it's not already
+  if (event.isModified('date')) {
+    event.date = normalizeDate(event.date);
+  }
+
+  // Normalize time format (HH:MM)
+  if (event.isModified('time')) {
+    event.time = normalizeTime(event.time);
+  }
+});
+
+// Helper function to generate URL-friendly slug
 function generateSlug(title: string): string {
   return title
     .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-");
+    .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
+    .replace(/\s+/g, '-') // Replace spaces with hyphens
+    .replace(/-+/g, '-') // Replace multiple hyphens with single hyphen
+    .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
 }
 
-function normalizeDate(dateStr: string): string {
-  const parsed = new Date(dateStr);
-  if (Number.isNaN(parsed.getTime())) {
-    throw new Error(`Invalid event date: "${dateStr}".`);
+// Helper function to normalize date to ISO format
+function normalizeDate(dateString: string): string {
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) {
+    throw new Error('Invalid date format');
   }
-  return parsed.toISOString().split("T")[0];
+  return date.toISOString().split('T')[0]; // Return YYYY-MM-DD format
 }
 
-function normalizeTime(timeStr: string): string {
-  const trimmed = timeStr.trim();
-  const match = trimmed.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
+// Helper function to normalize time format
+function normalizeTime(timeString: string): string {
+  // Handle various time formats and convert to HH:MM (24-hour format)
+  const timeRegex = /^(\d{1,2}):(\d{2})(\s*(AM|PM))?$/i;
+  const match = timeString.trim().match(timeRegex);
+  
   if (!match) {
-    throw new Error(`Invalid event time: "${timeStr}". Expected HH:mm or HH:mm AM/PM.`);
+    throw new Error('Invalid time format. Use HH:MM or HH:MM AM/PM');
   }
-
-  let hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  const period = match[3]?.toUpperCase();
-
-  if (period === "PM" && hours < 12) hours += 12;
-  if (period === "AM" && hours === 12) hours = 0;
-
-  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
-    throw new Error(`Out-of-range event time: "${timeStr}".`);
+  
+  let hours = parseInt(match[1]);
+  const minutes = match[2];
+  const period = match[4]?.toUpperCase();
+  
+  if (period) {
+    // Convert 12-hour to 24-hour format
+    if (period === 'PM' && hours !== 12) hours += 12;
+    if (period === 'AM' && hours === 12) hours = 0;
   }
-
-  return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
+  
+  if (hours < 0 || hours > 23 || parseInt(minutes) < 0 || parseInt(minutes) > 59) {
+    throw new Error('Invalid time values');
+  }
+  
+  return `${hours.toString().padStart(2, '0')}:${minutes}`;
 }
 
-EventSchema.pre("save", function () {
-  // Only regenerate slug when title is new or modified to preserve existing URLs.
-  if (this.isModified("title") || !this.slug) {
-    this.slug = generateSlug(this.title);
-  }
+// Create unique index on slug for better performance
+EventSchema.index({ slug: 1 }, { unique: true });
 
-  if (this.isModified("date")) {
-    this.date = normalizeDate(this.date);
-  }
+// Create compound index for common queries
+EventSchema.index({ date: 1, mode: 1 });
 
-  if (this.isModified("time")) {
-    this.time = normalizeTime(this.time);
-  }
-});
-
-const Event: Model<IEvent> = models.Event || model<IEvent>("Event", EventSchema);
+const Event = models.Event || model<IEvent>('Event', EventSchema);
 
 export default Event;
